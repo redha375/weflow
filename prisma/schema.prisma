@@ -1,0 +1,162 @@
+// WeFlow — Prisma schema (مطابق لـ supabase/migration_tenants_devis.sql)
+// للاستعمال على خادم Node (Render / Vercel / Fly) — GitHub Pages لا يشغّل Prisma.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  activity  String?
+  manager   String?
+  phone     String?
+  email     String?
+  wilaya    String?
+  commune   String?
+  address   String?
+  rc        String?
+  nif       String?
+  logo      String?
+  supportPhone String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  users        User[]
+  clients      Client[]
+  devis        Devis[]
+  invoices     Invoice[]
+  contracts    Contract[]
+  employees    Employee[]
+  inventory    InventoryItem[]
+  suppliers    Supplier[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email     String
+  name      String?
+  role      String   @default("admin")
+  createdAt DateTime @default(now())
+  @@unique([companyId, email])
+  @@index([companyId])
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  address   String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId])
+}
+
+model Devis {
+  id          String       @id @default(cuid())
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  number      String
+  clientId    String?
+  clientName  String
+  date        DateTime     @default(now())
+  validUntil  DateTime?
+  status      String       @default("brouillon")
+  subtotal    Decimal      @default(0)
+  tva         Decimal      @default(19)
+  discount    Decimal      @default(0)
+  total       Decimal      @default(0)
+  notes       String?
+  items       DevisItem[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  @@unique([companyId, number])
+  @@index([companyId])
+}
+
+model DevisItem {
+  id          String  @id @default(cuid())
+  devisId     String
+  devis       Devis   @relation(fields: [devisId], references: [id], onDelete: Cascade)
+  label       String
+  qty         Decimal @default(1)
+  unitPrice   Decimal @default(0)
+  total       Decimal @default(0)
+}
+
+model Invoice {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  number    String
+  clientId  String?
+  clientName String
+  date      DateTime @default(now())
+  amount    Decimal  @default(0)
+  status    String   @default("non_paye")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([companyId, number])
+  @@index([companyId])
+}
+
+model Contract {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title     String
+  clientName String?
+  startDate DateTime?
+  endDate   DateTime?
+  amount    Decimal?
+  status    String   @default("actif")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId])
+}
+
+model Employee {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  role      String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId])
+}
+
+model InventoryItem {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  qty       Decimal  @default(0)
+  unit      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId])
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([companyId])
+}
